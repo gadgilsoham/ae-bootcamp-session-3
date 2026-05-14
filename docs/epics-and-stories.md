@@ -6,60 +6,96 @@
   - Story: Add due date field to task model
     - Acceptance Criteria: Tasks support an optional `dueDate` field.
     - Acceptance Criteria: The `dueDate` value uses ISO `YYYY-MM-DD` format when present.
+    - Technical Requirements: Extend the task shape used by `TaskForm`, `TaskList`, and `App` to carry a due date value while remaining compatible with the backend's existing `due_date` field.
+    - Technical Requirements: Normalize due date values to `YYYY-MM-DD` before storing or sending task payloads.
   - Story: Add priority field to task model
     - Acceptance Criteria: Tasks support a `priority` field.
     - Acceptance Criteria: The `priority` field only allows `P1`, `P2`, or `P3`.
+    - Technical Requirements: Add a `priority` property to the task object used in frontend state and persisted storage.
+    - Technical Requirements: If the backend remains in use, extend the `tasks` table and request handlers in `packages/backend/src/app.js` to accept and return `priority`.
   - Story: Default priority to P3
     - Acceptance Criteria: New tasks default to `P3` when no priority is provided.
+    - Technical Requirements: Initialize the priority field in `TaskForm` with `P3` for new tasks and preserve the existing task value during edits.
+    - Technical Requirements: Apply the same `P3` fallback in the persistence layer so saved tasks never omit priority.
   - Story: Require task title
     - Acceptance Criteria: A task cannot be created without a title.
+    - Technical Requirements: Keep the existing title validation in `TaskForm` and preserve the backend `POST` and `PUT` validation in `packages/backend/src/app.js`.
+    - Technical Requirements: Trim title values before save so blank whitespace is rejected consistently across frontend and backend flows.
   - Story: Ignore invalid due date values
     - Acceptance Criteria: Invalid `dueDate` values are treated as absent.
     - Acceptance Criteria: Invalid `dueDate` values do not block task creation or update.
+    - Technical Requirements: Add a shared date validation step in the frontend submit flow so invalid dates are converted to an empty value before persistence.
+    - Technical Requirements: If the backend continues to accept task writes, sanitize invalid `due_date` values to `null` in the create and update handlers.
 
 - Epic: Task Creation and Editing
   - Story: Add due date input to task form
     - Acceptance Criteria: The task form includes an input for an optional due date.
     - Acceptance Criteria: The due date input accepts values in `YYYY-MM-DD` format.
+    - Technical Requirements: Extend `packages/frontend/src/TaskForm.js` with a controlled date input bound to the task due date state.
+    - Technical Requirements: Reuse the existing date normalization logic in `TaskForm` when loading an `initialTask` for editing.
   - Story: Add priority selector to task form
     - Acceptance Criteria: The task form includes a priority selector.
     - Acceptance Criteria: The priority selector offers `P1`, `P2`, and `P3`.
+    - Technical Requirements: Add a controlled priority selector to `TaskForm` using the existing MUI form pattern already used for title and due date inputs.
+    - Technical Requirements: Ensure the selector writes one of `P1`, `P2`, or `P3` into the task payload passed to `onSave`.
   - Story: Save optional due date on task create
     - Acceptance Criteria: Creating a task saves the due date when a valid value is provided.
     - Acceptance Criteria: Creating a task leaves the due date empty when no value is provided.
+    - Technical Requirements: Update `App.handleSave` so create payloads include the normalized due date field only when valid, otherwise store `null` or an empty value consistently.
+    - Technical Requirements: Keep the create response and task rendering compatible with the current `due_date` field consumed by `TaskList`.
   - Story: Save priority on task create
     - Acceptance Criteria: Creating a task saves the selected priority.
     - Acceptance Criteria: Creating a task uses `P3` when no priority is specified.
+    - Technical Requirements: Include `priority` in the task payload constructed by `TaskForm` and forwarded by `App.handleSave`.
+    - Technical Requirements: Persist `priority` on create in the chosen storage layer and return it in any task object used to refresh the list.
   - Story: Preserve due date and priority on task edit
     - Acceptance Criteria: Editing a task allows updating its due date.
     - Acceptance Criteria: Editing a task allows updating its priority.
     - Acceptance Criteria: Existing due date and priority values remain unchanged when not edited.
+    - Technical Requirements: Populate edit mode in `TaskForm` from `initialTask` for both due date and priority, alongside the existing title and description fields.
+    - Technical Requirements: Ensure `PUT /api/tasks/:id` or the local storage update path merges unchanged fields instead of dropping stored due date or priority values.
 
 - Epic: Task Filtering
   - Story: Add All tasks filter
     - Acceptance Criteria: Users can select an `All` filter.
     - Acceptance Criteria: The `All` filter shows all tasks.
+    - Technical Requirements: Add filter state in `App` or `TaskList` and expose an `All` control in the task list UI.
+    - Technical Requirements: The `All` filter must use the full in-memory task collection returned from storage without excluding completed items.
   - Story: Add Today tasks filter
     - Acceptance Criteria: Users can select a `Today` filter.
     - Acceptance Criteria: The `Today` filter shows incomplete tasks due today.
+    - Technical Requirements: Implement a derived filter function in `TaskList` that compares `due_date` values against the current local date in `YYYY-MM-DD` form.
+    - Technical Requirements: Exclude tasks marked `completed` from the `Today` result set before rendering.
   - Story: Add Overdue tasks filter
     - Acceptance Criteria: Users can select an `Overdue` filter.
     - Acceptance Criteria: The `Overdue` filter shows incomplete tasks with a due date earlier than today.
+    - Technical Requirements: Implement overdue detection in the frontend using the stored due date and current local date, avoiding timezone shifts when parsing `YYYY-MM-DD` values.
+    - Technical Requirements: Reuse the existing completion flag from `TaskList` data so completed items are excluded from the overdue result set.
   - Story: Show tasks using selected filter
     - Acceptance Criteria: The task list updates when the selected filter changes.
     - Acceptance Criteria: Completed tasks are hidden in `Today` and `Overdue` views.
+    - Technical Requirements: Apply filtering before mapping tasks to `ListItem` elements in `TaskList` so the rendered list responds immediately to filter changes.
+    - Technical Requirements: Add or update frontend tests in `packages/frontend/src/__tests__/App.test.js` to cover filter switching and completed-task exclusion.
 
 - Epic: Local Storage Support
   - Story: Persist due date in local storage
     - Acceptance Criteria: A task's due date is saved in local storage.
+    - Technical Requirements: Replace or wrap the current fetch-based create and update flow in `App.js` with a browser localStorage persistence layer for MVP task writes.
+    - Technical Requirements: Store due dates in serialized task records using the same `YYYY-MM-DD` value rendered by the UI.
   - Story: Persist priority in local storage
     - Acceptance Criteria: A task's priority is saved in local storage.
+    - Technical Requirements: Include `priority` in the serialized task array written to localStorage.
+    - Technical Requirements: Keep the saved priority value limited to `P1`, `P2`, or `P3` before writing storage.
   - Story: Load due date from local storage
     - Acceptance Criteria: Saved due dates are loaded from local storage when the app starts.
     - Acceptance Criteria: Invalid stored due dates are treated as absent when loaded.
+    - Technical Requirements: Initialize task state from localStorage during app startup instead of relying only on `GET /api/tasks`.
+    - Technical Requirements: Sanitize loaded due date values before they are passed to `TaskList` or `TaskForm`.
   - Story: Load priority from local storage
     - Acceptance Criteria: Saved priorities are loaded from local storage when the app starts.
     - Acceptance Criteria: Loaded priorities are limited to `P1`, `P2`, or `P3`.
+    - Technical Requirements: Hydrate priority from localStorage into the same task objects used by the list and form components.
+    - Technical Requirements: Default any missing or invalid stored priority values to `P3` during load.
 
 ## Post-MVP
 
@@ -67,13 +103,19 @@
   - Story: Highlight overdue tasks in task list
     - Acceptance Criteria: Incomplete overdue tasks are visually distinct in the task list.
     - Acceptance Criteria: Tasks that are not overdue do not use the overdue highlight treatment.
+    - Technical Requirements: Extend the existing MUI styling in `packages/frontend/src/TaskList.js` to apply a distinct overdue visual treatment without changing the completed-task styling rules.
+    - Technical Requirements: Base the highlight condition on the same overdue calculation used by the `Overdue` filter so the behavior stays consistent.
 
 - Epic: Task Sorting
   - Story: Sort overdue tasks first
     - Acceptance Criteria: Overdue tasks appear before tasks that are not overdue.
+    - Technical Requirements: Add a shared sort function before list rendering that ranks overdue tasks ahead of non-overdue tasks.
   - Story: Sort tasks by priority
     - Acceptance Criteria: Tasks with the same overdue status are ordered by priority from `P1` to `P3`.
+    - Technical Requirements: Extend the list sort function to map `P1`, `P2`, and `P3` to a stable priority order.
   - Story: Sort tasks by due date ascending
     - Acceptance Criteria: Tasks with the same overdue status and priority are ordered by earliest due date first.
+    - Technical Requirements: Compare normalized due date values in ascending order after overdue status and priority have been evaluated.
   - Story: Place undated tasks last
     - Acceptance Criteria: Tasks without a due date appear after tasks with a due date.
+    - Technical Requirements: Treat missing `due_date` values as the lowest-ranked date case in the task sort logic.
