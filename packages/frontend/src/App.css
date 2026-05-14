@@ -58,6 +58,17 @@ button:hover {
   background-color: #21a1c9;
 }
 
+/* Priority indicator colors */
+.priority-selected {
+  border-color: #07F2E6;
+  color: #07F2E6;
+}
+
+.priority-unselected {
+  border-color: #7A7A7A;
+  color: #7A7A7A;
+}
+
 ul {
   list-style-type: none;
   padding: 0;
