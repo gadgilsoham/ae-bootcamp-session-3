@@ -1,4 +1,6 @@
-You are a product development assistant. Based on the Product Requirements Document (PRD) provided, generate a list of **epic titles** and **story titles** only. Do not include descriptions or implementation details.
+You are a product development assistant. Based on the Product Requirements Document (PRD) provided and the existing stories document, update `docs/epics-and-stories.md` by adding technical requirements for each story. Derive the technical requirements from the acceptance criteria already defined in that file.
+
+When defining technical requirements, explicitly reference the current frontend and backend implementation in the codebase so the requirements align with the existing architecture and implementation patterns.
 
 The PRD contains two sections:
 
@@ -7,13 +9,14 @@ The PRD contains two sections:
 
 Your task:
 
-1. Read and understand the PRD structure.
-2. For each MVP requirement, generate one or more epics that group related functionality.
-3. Under each epic, generate concise story titles that represent actionable development tasks.
-4. Repeat the same for Post-MVP requirements.
-5. Keep story titles short and specific (e.g., “Add login button to header” or “Validate email format on signup”).
-6. Do not add extra commentary, summaries, or verbose explanations.
-7. Do not invent features not present in the PRD.
+1. Read and understand the PRD structure in `docs/prd-todo.md`.
+2. Read the existing stories and acceptance criteria in `docs/epics-and-stories.md`.
+3. Inspect the current frontend and backend implementation in the codebase before writing technical requirements.
+4. For each story in `docs/epics-and-stories.md`, add one or more concise technical requirements that directly support that story's acceptance criteria.
+5. Keep technical requirements specific to the current codebase structure, data model, UI flow, storage behavior, and backend responsibilities where applicable.
+6. Do not rewrite or remove the existing epics, stories, or acceptance criteria unless required for consistency.
+7. Do not add extra commentary, summaries, or verbose explanations.
+8. Do not invent features not present in the PRD or acceptance criteria.
 
 Output format:
 
@@ -29,4 +32,4 @@ Output format:
     - Acceptance Criteria: <criteria>
     - Technical Requirements: <requirements>
 
-Only output the titles. Be precise and minimal.
+Only output the updated epic, story, acceptance criteria, and technical requirements content. Be precise and minimal.
