@@ -6,6 +6,10 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import EventIcon from '@mui/icons-material/Event';
 
+const PRIORITIES = ['P1', 'P2', 'P3'];
+const PRIORITY_UNSELECTED = '#7A7A7A';
+const PRIORITY_SELECTED = '#07F2E6';
+
 function TaskList({ onEdit }) {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -220,6 +224,33 @@ function TaskList({ onEdit }) {
                   }}
                 />
               )}
+              <Box display="flex" gap={0.5}>
+                {PRIORITIES.map(p => {
+                  const selected = (task.priority || 'P3') === p;
+                  return (
+                    <Box
+                      key={p}
+                      data-testid={`task-${task.id}-priority-${p.toLowerCase()}`}
+                      sx={{
+                        width: 26,
+                        height: 20,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: '3px',
+                        border: '2px solid',
+                        borderColor: selected ? PRIORITY_SELECTED : PRIORITY_UNSELECTED,
+                        color: selected ? PRIORITY_SELECTED : PRIORITY_UNSELECTED,
+                        fontSize: '0.6rem',
+                        fontWeight: 700,
+                        lineHeight: 1,
+                      }}
+                    >
+                      {p}
+                    </Box>
+                  );
+                })}
+              </Box>
               <Box 
                 sx={{ 
                   display: 'flex', 
